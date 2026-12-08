@@ -101,6 +101,7 @@ export default function App() {
     catch { return []; }
   });
   const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
   const endRef = useRef(null);
 
   useEffect(() => {
@@ -112,15 +113,34 @@ export default function App() {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  function send() {
+  async function send() {
     const text = draft.trim();
-    if (!text) return;
+    if (!text || sending) return;
     const stamp = now();
-    setMessages(items => [...items,
-      { id: Date.now(), role: 'user', text, time: stamp },
-      { id: Date.now() + 1, role: 'nova', text: makeReply(text, items), time: now() }
-    ]);
+    const userMessage = { id: Date.now(), role: 'user', text, time: stamp };
+    const history = [...messages, userMessage];
+    setMessages(history);
     setDraft('');
+    setSending(true);
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: history.slice(-16).map(message => ({
+            role: message.role === 'nova' ? 'assistant' : 'user',
+            content: message.text
+          }))
+        })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.reply) throw new Error(data.error || 'AI service unavailable');
+      setMessages(items => [...items, { id: Date.now() + 1, role: 'nova', text: data.reply, time: now() }]);
+    } catch {
+      setMessages(items => [...items, { id: Date.now() + 1, role: 'nova', text: makeReply(text, items), time: now() }]);
+    } finally {
+      setSending(false);
+    }
   }
 
   function clearChat() {
@@ -136,7 +156,7 @@ export default function App() {
           <span><strong>NOVA</strong><small>ЛИЧНОЕ ПРОСТРАНСТВО</small></span>
         </a>
         <div className="top-actions">
-          <span className="online"><i /> В сети</span>
+          <span className="online"><i /> {sending ? "NOVA думает..." : "В сети"}</span>
           <button className="icon-button" onClick={clearChat} title="Очистить диалог" aria-label="Очистить диалог"><RotateCcw size={16}/></button>
         </div>
       </header>
@@ -172,7 +192,7 @@ export default function App() {
           <div className="composer-wrap">
             <div className="composer">
               <textarea value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} placeholder="Напиши сообщение..." rows={1}/>
-              <button className="send-button" onClick={send} disabled={!draft.trim()} aria-label="Отправить"><ArrowUp size={18}/></button>
+              <button className="send-button" onClick={send} disabled={!draft.trim() || sending} aria-label="Отправить"><ArrowUp size={18}/></button>
             </div>
             <div className="composer-hint"><span>Enter — отправить</span><span>Shift + Enter — новая строка</span></div>
           </div>
