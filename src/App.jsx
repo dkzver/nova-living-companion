@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUp, MessageCircle, Plus, RotateCcw, Sparkles, UserRound } from 'lucide-react';
 
+const NOVA_AVATAR = '/nova-avatar.webp';
+
 const STORAGE_KEY = 'nova-chat-v2';
 const now = () => new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
@@ -24,13 +26,13 @@ function makeReply(text, history = []) {
     return 'Рада, что ты вернулся 🙂 Я не переживаю время так, как человек, но могу продолжить наш разговор с того места, где мы остановились.';
 
   if (/кто ты|расскажи о себе|ты кто/.test(value))
-    return 'Я NOVA — цифровой собеседник. Могу обсуждать идеи, задавать вопросы, помогать разбираться в задачах, придумывать истории и просто поддерживать разговор. А какой ты хочешь меня видеть?';
+    return 'Я NOVA! Маленькое любопытное существо с большими глазами и ещё большим интересом к разговорам. Я дружелюбная, иногда немного наивная, люблю задавать вопросы и могу пошутить. Пока мои ответы работают по простым правилам, без внешней языковой модели.';
 
   if (/сколько тебе лет|твой возраст/.test(value))
-    return 'У меня нет человеческого возраста. Но можно считать, что я начинаю знакомиться с миром через наши разговоры.';
+    return 'Хм… у меня нет человеческого возраста. Я скорее маленькая NOVA, которая только осваивается в этом мире. Считается возрастом количество любопытных вопросов?';
 
   if (/ты настоящая|ты человек|ты робот|ты ии|ты искусственный интеллект/.test(value))
-    return 'Я программа, а не человек. Сейчас мои ответы формируются локальными правилами, поэтому я могу ошибаться и не всегда понимать сложные фразы. Но мы можем сделать наше общение интереснее.';
+    return 'Я NOVA — цифровой персонаж, а не человек. Сейчас я отвечаю по простым локальным правилам, без подключённой языковой модели. Поэтому могу не справиться со сложным вопросом, зато честно скажу об этом 🙂';
 
   if (/расскажи анекдот|расскажи шутку|пошути|хочу посмеяться/.test(value))
     return pick([
@@ -73,7 +75,7 @@ function makeReply(text, history = []) {
     return 'Я уже рассказала немного о себе 🙂 Но мне интереснее узнать, что думаешь ты.';
 
   if (/\?$/.test(value))
-    return 'Интересный вопрос. Я могу рассуждать на эту тему, но сейчас у меня нет полноценной языковой модели и знаний из интернета. Можешь уточнить, что именно тебя интересует?';
+    return 'Интересный вопрос! Я пока работаю без полноценной языковой модели и доступа к интернету, поэтому не хочу изображать всезнайку. Могу порассуждать вместе с тобой в пределах своих простых возможностей. Что именно тебя интересует?';
 
   const letters = (value.match(/[а-яa-z]/g) || []).length;
   const vowels = (value.match(/[аеёиоуыэюяaeiouy]/g) || []).length;
@@ -123,21 +125,10 @@ export default function App() {
     setDraft('');
     setSending(true);
     try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: history.slice(-16).map(message => ({
-            role: message.role === 'nova' ? 'assistant' : 'user',
-            content: message.text
-          }))
-        })
-      });
-      const data = await response.json();
-      if (!response.ok || !data.reply) throw new Error(data.error || 'AI service unavailable');
-      setMessages(items => [...items, { id: Date.now() + 1, role: 'nova', text: data.reply, time: now() }]);
-    } catch {
-      setMessages(items => [...items, { id: Date.now() + 1, role: 'nova', text: makeReply(text, items), time: now() }]);
+      // NOVA currently runs in local character mode; no external AI provider is connected.
+      await new Promise(resolve => window.setTimeout(resolve, 380));
+      const reply = makeReply(text, history);
+      setMessages(items => [...items, { id: Date.now() + 1, role: 'nova', text: reply, time: now() }]);
     } finally {
       setSending(false);
     }
@@ -156,7 +147,7 @@ export default function App() {
           <span><strong>NOVA</strong><small>ЛИЧНОЕ ПРОСТРАНСТВО</small></span>
         </a>
         <div className="top-actions">
-          <span className="online"><i /> {sending ? "NOVA думает..." : "В сети"}</span>
+          <span className="online"><i /> {sending ? "NOVA думает..." : "Локальный режим"}</span>
           <button className="icon-button" onClick={clearChat} title="Очистить диалог" aria-label="Очистить диалог"><RotateCcw size={16}/></button>
         </div>
       </header>
@@ -164,7 +155,7 @@ export default function App() {
       <main className="workspace">
         <section className="conversation">
           <div className="conversation-heading">
-            <div className="nova-avatar"><Sparkles size={20}/><i /></div>
+            <div className="nova-avatar"><img src={NOVA_AVATAR} alt="Персонаж NOVA"/><i /></div>
             <div><h1>NOVA</h1><p>Твой цифровой собеседник</p></div>
           </div>
 
@@ -179,7 +170,7 @@ export default function App() {
               <div className="message-list">
                 {messages.map(message => (
                   <article className={`message ${message.role}`} key={message.id}>
-                    {message.role === 'nova' && <div className="message-avatar"><Sparkles size={14}/></div>}
+                    {message.role === 'nova' && <div className="message-avatar nova-message-avatar"><img src={NOVA_AVATAR} alt="NOVA"/></div>}
                     <div className="message-content"><p>{message.text}</p><time>{message.time}</time></div>
                     {message.role === 'user' && <div className="message-avatar user-avatar"><UserRound size={14}/></div>}
                   </article>
@@ -201,8 +192,8 @@ export default function App() {
         <aside className="info-panel">
           <div className="info-card">
             <div className="info-icon"><Sparkles size={17}/></div>
-            <h2>Пространство NOVA</h2>
-            <p>Без заранее заданного сюжета и навязанных тем. Разговор развивается так, как решишь ты.</p>
+            <h2>Знакомься, NOVA</h2>
+            <p>Маленький любознательный персонаж с большими глазами, мягким юмором и привычкой задавать вопросы. Сейчас общается в локальном режиме — без подключённой языковой модели.</p>
           </div>
           <div className="info-card subtle-card">
             <span className="section-kicker">ТЕКУЩИЙ ДИАЛОГ</span>
