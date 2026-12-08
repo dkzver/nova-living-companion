@@ -1,1 +1,21 @@
-# NOVA — Living Companion\n\nA browser-based prototype of a digital researcher living aboard an abandoned orbital station. Its hook is **life between messages**: goals, persistent state, memory and autonomous events—not just prompt/response chat.\n\n## Run locally\n- Node.js 20+\n- npm install\n- npm run dev\n\n## Demo\nRule-based chat, station repair choices, state meters, event feed with action explanations, editable memory list, localStorage persistence. No paid API key required.\n\n## Limitations\nThis is a frontend prototype. There is no real LLM, login, server database, or background process while the browser is closed. State is stored in this browser. The demo label is intentionally visible.\n\n## Deploy\nRender Web Service: Build command `npm install && npm run build`; Start command `npm run preview -- --host 0.0.0.0 --port $PORT`. Set Node runtime and use the repository default branch.\n
+# NOVA — Digital Companion
+
+A minimal browser-based chat space for an open-ended digital companion.
+
+## Product direction
+- No space, orbital station, sci-fi setting, or built-in narrative.
+- No character memory system or prewritten memories.
+- No default story, sample dialogue, or forced conversation prompts.
+- The user chooses the subject and direction of every conversation.
+- Conversation history is stored locally in the current browser.
+
+## Run locally
+- Node.js 20+
+- npm install
+- npm run dev
+
+## Current prototype limitations
+The chat uses a small local rule-based response function. It is not connected to an LLM, account system, server database, or background agent. The conversation is stored in localStorage in this browser.
+
+## Deploy
+Render Web Service: Build command `npm install && npm run build`; Start command `npm run preview -- --host 0.0.0.0 --port $PORT`.
