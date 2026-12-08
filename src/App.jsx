@@ -26,7 +26,7 @@ function makeReply(text, history = []) {
     return 'Рада, что ты вернулся 🙂 Я не переживаю время так, как человек, но могу продолжить наш разговор с того места, где мы остановились.';
 
   if (/кто ты|расскажи о себе|ты кто/.test(value))
-    return 'Я NOVA! Маленькое любопытное существо с большими глазами и ещё большим интересом к разговорам. Я дружелюбная, иногда немного наивная, люблю задавать вопросы и могу пошутить. Пока мои ответы работают по простым правилам, без внешней языковой модели.';
+    return 'Я NOVA! Маленькое любопытное существо с большими глазами и ещё большим интересом к разговорам. Я дружелюбная, иногда немного наивная, люблю задавать вопросы и могу пошутить. Я дружелюбная, любознательная и немного наивная. Общаюсь с помощью подключённой облачной языковой модели.';
 
   if (/сколько тебе лет|твой возраст/.test(value))
     return 'Хм… у меня нет человеческого возраста. Я скорее маленькая NOVA, которая только осваивается в этом мире. Считается возрастом количество любопытных вопросов?';
@@ -104,7 +104,14 @@ export default function App() {
   });
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
+  const [providerStatus, setProviderStatus] = useState('Проверяем подключение...');
   const endRef = useRef(null);
+
+  useEffect(() => {
+    fetch('/api/status').then(response => response.ok ? response.json() : null).then(data => {
+      setProviderStatus(data?.configured ? `SambaNova · ${data.model || 'подключена'}` : 'Локальный режим');
+    }).catch(() => setProviderStatus('Сервер недоступен'));
+  }, []);
 
   useEffect(() => {
     localStorage.removeItem('nova');
@@ -125,10 +132,28 @@ export default function App() {
     setDraft('');
     setSending(true);
     try {
-      // NOVA currently runs in local character mode; no external AI provider is connected.
-      await new Promise(resolve => window.setTimeout(resolve, 380));
-      const reply = makeReply(text, history);
-      setMessages(items => [...items, { id: Date.now() + 1, role: 'nova', text: reply, time: now() }]);
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: history.map(message => ({
+            role: message.role === 'user' ? 'user' : 'assistant',
+            content: message.text
+          }))
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || `Ошибка сервера (${response.status})`);
+      if (!data.reply) throw new Error('Модель вернула пустой ответ');
+      setMessages(items => [...items, { id: Date.now() + 1, role: 'nova', text: data.reply, time: now() }]);
+    } catch (error) {
+      setMessages(items => [...items, {
+        id: Date.now() + 1,
+        role: 'nova',
+        text: `Не удалось получить ответ от SambaNova: ${error.message}. Проверь подключение модели на сервере и попробуй ещё раз.`,
+        time: now(),
+        error: true
+      }]);
     } finally {
       setSending(false);
     }
@@ -147,7 +172,7 @@ export default function App() {
           <span><strong>NOVA</strong><small>ЛИЧНОЕ ПРОСТРАНСТВО</small></span>
         </a>
         <div className="top-actions">
-          <span className="online"><i /> {sending ? "NOVA думает..." : "Локальный режим"}</span>
+          <span className="online"><i /> {sending ? "NOVA думает..." : providerStatus}</span>
           <button className="icon-button" onClick={clearChat} title="Очистить диалог" aria-label="Очистить диалог"><RotateCcw size={16}/></button>
         </div>
       </header>
