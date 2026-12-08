@@ -22,6 +22,7 @@ export default function App() {
   const endRef = useRef(null);
 
   useEffect(() => {
+    localStorage.removeItem('nova');
     localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
   }, [messages]);
 
